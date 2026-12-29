@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentKVSim — Agentic KV-Cache Trace Suite &amp; Session-Aware Orchestrator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">KV</span>
+        <div>
+          <div class="brand-title">AgentKVSim</div>
+          <div class="brand-sub" data-i18n="brandSub">Mooncake-Compatible Agentic KV-Cache Simulator &amp; SLKO Orchestrator</div>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <label class="control-label" for="workloadSelect" data-i18n="workloadLabel">Workload</label>
+        <select id="workloadSelect" class="select-input" aria-label="Select Agentic Workload"></select>
+        <button id="langToggle" class="btn-ghost" type="button">EN / 中文</button>
+        <a class="btn-primary" href="https://github.com/houzhongyu/agent-kv-sim" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <span class="eyebrow" data-i18n="eyebrow">ModelScope AIHT 2027 · Inference Economics · SGLang × Mooncake Track</span>
+        <h1 data-i18n="heroTitle">Session-Lifecycle-Aware KV Cache Orchestration for Agentic Workloads</h1>
+        <p id="workloadDesc" class="hero-desc"></p>
+      </div>
+      <div class="hero-meta">
+        <div class="meta-chip"><span class="meta-k" data-i18n="metaModel">Model</span><span id="metaModel" class="mono"></span></div>
+        <div class="meta-chip"><span class="meta-k" data-i18n="metaTier">Hierarchy</span><span id="metaTier" class="mono"></span></div>
+        <div class="meta-chip"><span class="meta-k" data-i18n="metaBlock">Block Footprint</span><span id="metaBlock" class="mono"></span></div>
+        <div class="meta-chip"><span class="meta-k" data-i18n="metaTrace">Trace Volume</span><span id="metaTrace" class="mono"></span></div>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Headline Metrics">
+      <article class="kpi-card accent-emerald">
+        <div class="kpi-label" data-i18n="kpiSlkoFull">SLKO + Async Prefetch HBM Hit</div>
+        <div class="kpi-value mono" id="kpiSlkoFull">—</div>
+        <div class="kpi-delta" id="kpiSlkoFullDelta">—</div>
+      </article>
+      <article class="kpi-card accent-indigo">
+        <div class="kpi-label" data-i18n="kpiSlkoEvict">SLKO Eviction-Only HBM Hit</div>
+        <div class="kpi-value mono" id="kpiSlkoEvict">—</div>
+        <div class="kpi-delta" id="kpiSlkoEvictDelta">—</div>
+      </article>
+      <article class="kpi-card accent-rose">
+        <div class="kpi-label" data-i18n="kpiPremature">Premature HBM Evictions Cut</div>
+        <div class="kpi-value mono" id="kpiPremature">—</div>
+        <div class="kpi-delta" id="kpiPrematureDelta">—</div>
+      </article>
+      <article class="kpi-card accent-amber">
+        <div class="kpi-label" data-i18n="kpiCluster">4-Worker Cluster Mean TTFT</div>
+        <div class="kpi-value mono" id="kpiCluster">—</div>
+        <div class="kpi-delta" id="kpiClusterDelta">—</div>
+      </article>
+    </section>
+
+    <section class="panel-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="policyChartTitle">Eviction &amp; Orchestration Policy Benchmark</h2>
+            <p class="panel-sub" data-i18n="policyChartSub">Single-node RadixAttention simulation (16 GiB HBM + 128 GiB Mooncake DRAM)</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Chart Metric">
+            <button type="button" class="seg-btn active" data-metric="hbm_hit_rate" data-i18n="mHit">HBM Hit %</button>
+            <button type="button" class="seg-btn" data-metric="mean_ttft_ms" data-i18n="mTtft">Mean TTFT</button>
+            <button type="button" class="seg-btn" data-metric="premature_evictions" data-i18n="mPrem">Prem. Evict</button>
+          </div>
+        </div>
+        <div id="policyChart" class="chart-box"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thPolicy">Policy</th>
+                <th class="num" data-i18n="thHbm">HBM Hit</th>
+                <th class="num" data-i18n="thTot">HBM+DRAM</th>
+                <th class="num" data-i18n="thMean">Mean TTFT</th>
+                <th class="num" data-i18n="thP95">P95 TTFT</th>
+                <th class="num" data-i18n="thPrem">Prem. Evict</th>
+                <th class="num" data-i18n="thCost">$/1M Tok</th>
+              </tr>
+            </thead>
+            <tbody id="policyTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="sweepTitle">HBM Capacity Sweep &amp; 4-Worker Routing</h2>
+            <p class="panel-sub" data-i18n="sweepSub">Mixed Chat + Coding Agent contention across 8 GiB – 48 GiB GPU HBM</p>
+          </div>
+        </div>
+        <div id="sweepChart" class="chart-box"></div>
+        <div class="cluster-box">
+          <div class="cluster-head">
+            <h3 data-i18n="clusterTitle">4-Worker Distributed Routing (8 GiB HBM / Worker)</h3>
+            <span class="badge-soft mono" id="clusterWorkloadTag"></span>
+          </div>
+          <div id="clusterGrid" class="cluster-grid"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel sandbox-panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="sandboxTitle">Live In-Browser Radix KV-Cache Eviction Sandbox</h2>
+          <p class="panel-sub" data-i18n="sandboxSub">Compare how LRU vs SLKO handles active coding-agent tool pauses, 16-block ephemeral RAG dumps, and completed session reclamation.</p>
+        </div>
+        <div class="sandbox-controls">
+          <div class="control-group">
+            <label class="control-label" for="sandboxPolicy" data-i18n="sbPolicy">Policy</label>
+            <select id="sandboxPolicy" class="select-input">
+              <option value="slko">SLKO (Session-Aware)</option>
+              <option value="lru">Vanilla Leaf-LRU</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="sandboxCap" data-i18n="sbCap">HBM Slots</label>
+            <input id="sandboxCap" type="range" min="16" max="36" step="2" value="24" />
+            <span id="sandboxCapVal" class="mono cap-val">24</span>
+          </div>
+          <div class="control-group">
+            <button id="sbStep" class="btn-secondary" type="button" data-i18n="sbStep">Step Turn</button>
+            <button id="sbRun" class="btn-primary" type="button" data-i18n="sbRun">Run 10 Turns</button>
+            <button id="sbReset" class="btn-ghost" type="button" data-i18n="sbReset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sandbox-layout">
+        <div>
+          <div class="legend-row">
+            <span class="leg"><i class="dot dot-sys"></i><span data-i18n="legSys">System / Tools</span></span>
+            <span class="leg"><i class="dot dot-pin"></i><span data-i18n="legPin">Pinned (waiting_tool)</span></span>
+            <span class="leg"><i class="dot dot-hist"></i><span data-i18n="legHist">Session History</span></span>
+            <span class="leg"><i class="dot dot-dump"></i><span data-i18n="legDump">Ephemeral Tool Dump</span></span>
+            <span class="leg"><i class="dot dot-free"></i><span data-i18n="legFree">Free / Reclaimed</span></span>
+          </div>
+          <div id="hbmGrid" class="hbm-grid" aria-label="HBM KV Block Slots"></div>
+          <div class="sb-stats">
+            <div><span data-i18n="sbTurn">Turn</span> <strong id="sbTurn" class="mono">0 / 10</strong></div>
+            <div><span data-i18n="sbHit">HBM Hit Rate</span> <strong id="sbHit" class="mono">0.0%</strong></div>
+            <div><span data-i18n="sbPrem">Premature Evictions</span> <strong id="sbPrem" class="mono">0</strong></div>
+            <div><span data-i18n="sbReclaim">Reclaimed Closed</span> <strong id="sbReclaim" class="mono">0</strong></div>
+          </div>
+        </div>
+        <div class="event-log-box">
+          <div class="event-log-title" data-i18n="sbLogTitle">Trace Replay Event Stream</div>
+          <ol id="sbLog" class="event-log mono"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel repro-panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="reproTitle">Deterministic CLI Reproduction &amp; Mooncake Schema</h2>
+          <p class="panel-sub" data-i18n="reproSub">Zero third-party dependencies (Python 3.11+ stdlib). Generates Mooncake FAST'25 JSONL + Agentic lifecycle traces and reproduces every figure above.</p>
+        </div>
+      </div>
+      <div class="repro-grid">
+        <pre class="code-block"><code># 1. Run Radix invariant &amp; policy tests (8/8 PASS)
+python3 -m unittest discover -s tests -v
+
+# 2. Generate 5 Mooncake-compatible Agentic traces
+python3 -m agentkvsim generate \
+  --workload all --seed 42 --out traces/
+
+# 3. Replay any trace across all 6 policies
+python3 -m agentkvsim replay \
+  --trace traces/mixed_chat_agent_contention.jsonl \
+  --hbm-gib 16
+
+# 4. Reproduce full suite + HBM sweep + 4-worker bench
+python3 -m agentkvsim bench \
+  --hbm-gib 16.0 --dram-gib 128.0 \
+  --out benchmarks/results.json</code></pre>
+        <pre class="code-block"><code>{
+  "timestamp": 14250,
+  "input_length": 11776,
+  "output_length": 248,
+  "hash_ids": [918231, 441092, "..."],
+  "session_id": "coding-004",
+  "parent_session_id": null,
+  "turn_index": 3,
+  "block_roles": [
+    "system", "tool_schema",
+    "shared_prefix", "tool_output", "history"
+  ],
+  "next_state": "waiting_tool",
+  "expected_resume_ms": 4800
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span data-i18n="footerTag">AgentKVSim · Apache-2.0 · Open-Source Submission for ModelScope AI Hackathon Tour 2027 (AIHT2027)</span>
+      <a href="https://github.com/houzhongyu/agent-kv-sim" target="_blank" rel="noopener">github.com/houzhongyu/agent-kv-sim</a>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

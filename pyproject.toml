@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentkvsim"
+version = "0.1.0"
+description = "Mooncake-compatible Agentic KV-Cache Trace Suite, Replayer & Session-Lifecycle-Aware KV Orchestrator (SLKO)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+agentkvsim = "agentkvsim.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agentkvsim*"]
